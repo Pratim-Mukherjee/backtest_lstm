@@ -491,7 +491,14 @@ async def model_info_endpoint():
 @app.get("/{asset_name}", include_in_schema=False)
 async def serve_frontend_asset(asset_name: str):
     """Serve the dashboard's relative assets locally and on static Pages."""
-    if asset_name not in {"app.js", "core.js", "model.json", "config.js"}:
+    if asset_name not in {
+        "app.js",
+        "core.js",
+        "model.json",
+        "config.js",
+        "theme.css",
+        "local-auth.js",
+    }:
         raise HTTPException(status_code=404, detail="Not found")
     asset_path = os.path.join(STATIC_DIR, asset_name)
     if not os.path.isfile(asset_path):
