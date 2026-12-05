@@ -1,14 +1,5 @@
-# strategy.py — SEBI-Ready Backtesting Engine
-"""
-FIXES APPLIED:
-1. Realistic Indian market transaction costs (STT, exchange charges, SEBI fee, GST, stamp duty)
-2. Dynamic position sizing via Kelly Criterion (fractional)
-3. Separate long/short P&L tracking
-4. SEBI-required risk metrics: VaR, CVaR, Information Ratio, Beta
-5. Monthly returns table for regulatory reporting
-6. No future data used in backtest loop
-7. Slippage model: ATR-based, not fixed percentage
-"""
+# strategy.py — Research Backtesting Engine
+"""Legacy long-only research backtester with configurable cost assumptions."""
 
 import numpy as np
 import pandas as pd
@@ -19,10 +10,7 @@ from typing import Optional
 # REALISTIC INDIAN MARKET COSTS (all one-way unless noted)
 # ─────────────────────────────────────────────────────────────────────────────
 class IndianMarketCosts:
-    """
-    Realistic per-trade costs for NSE equity delivery (one-way).
-    Source: SEBI circular SEBI/HO/MRD/2023 and NSE fee schedule.
-    """
+    """Illustrative one-way cost assumptions for NSE equity delivery."""
     STT_BUY          = 0.001     # 0.10% Securities Transaction Tax (buy)
     STT_SELL         = 0.001     # 0.10% Securities Transaction Tax (sell)
     NSE_EXCHANGE_FEE = 0.000335  # 0.0335% exchange transaction charge
@@ -107,7 +95,7 @@ def compute_beta(strategy_returns: np.ndarray,
 
 
 def compute_monthly_returns(equity: list, dates: Optional[list] = None) -> dict:
-    """Monthly returns table for SEBI reporting."""
+    """Summarize monthly equity returns."""
     if dates is None or len(dates) != len(equity):
         # Create synthetic monthly buckets
         n = len(equity)
@@ -201,7 +189,7 @@ def backtest_strategy(
             elif ret_since_entry >= take_profit_pct:
                 exit_triggered = True
                 exit_reason = "take_profit"
-            elif signals[i] == -1:
+            elif signals[i - 1] == -1:
                 exit_triggered = True
                 exit_reason = "signal"
 
@@ -223,7 +211,7 @@ def backtest_strategy(
                 in_position = False
 
         # Enter long on BUY signal
-        if not in_position and signals[i] == 1:
+        if not in_position and signals[i - 1] == 1:
             entry_price = curr_price * (1 + slip)
             equity[i]  *= (1 - buy_cost)
             in_position = True

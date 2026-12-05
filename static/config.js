@@ -1,0 +1,1 @@
+window.FRACTALEDGE_API_BASE = "";

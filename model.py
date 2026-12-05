@@ -1,23 +1,15 @@
-# model.py — SEBI-Ready Production Training
+# model.py — Legacy LSTM/XGBoost Training
 """
-FIXES APPLIED:
-1. Strict temporal train/val/test split (no data leakage)
-2. Walk-forward cross-validation across 5 folds
-3. Labels use only future returns (training only) — no inference leakage
-4. Scaler fitted ONLY on training data, applied to val/test
-5. OOS performance saved separately for regulatory reporting
-6. Realistic Indian market cost assumptions baked into evaluation
-7. Feature engineering uses only past data (verified)
-
-Run:
-    python model.py
+This is the original model pipeline retained for compatibility with its existing
+artifacts and /predict endpoint. The FractalEdge dashboard's reproducible research
+and forecast models are trained with `python scripts/train_all_models.py`.
 
 Outputs:
     models/scaler.pkl
     models/lstm_model.keras
     models/xgb_model.pkl
     models/metadata.pkl
-    models/oos_report.pkl        ← Out-of-sample performance for SEBI
+    models/oos_report.pkl
     models/walkforward_report.pkl ← Walk-forward fold results
 """
 
@@ -25,7 +17,6 @@ import os, pickle, warnings
 import numpy as np
 import pandas as pd
 import yfinance as yf
-import pandas_ta as ta
 from datetime import datetime
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import classification_report, confusion_matrix
@@ -35,6 +26,12 @@ from tensorflow.keras.layers import LSTM, Dense, Dropout, BatchNormalization
 from tensorflow.keras.utils import to_categorical
 from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
 import tensorflow as tf
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+from fractaledge.features.fractals import confirmed_williams_fractals
+from fractaledge.features.hurst import rolling_hurst
+from fractaledge.features import technical_indicators as ta
 
 warnings.filterwarnings("ignore")
 np.random.seed(42)
@@ -63,7 +60,8 @@ FEATURE_COLS = [
     "BBL_20_2.0", "BBM_20_2.0", "BBU_20_2.0", "BBP_20_2.0",
     "ATR_14", "ADX_14", "CCI_20_0.015",
     "STOCHk_14_3_3", "STOCHd_14_3_3",
-    "Norm_Ret", "Vol_20", "Ret_Lag_1", "Ret_Lag_2"
+    "Norm_Ret", "Vol_20", "Ret_Lag_1", "Ret_Lag_2",
+    "Hurst_126", "Hurst_252", "Hurst_252_Change"
 ]
 
 TICKERS = [
@@ -83,21 +81,11 @@ TICKERS = [
 # FEATURE ENGINEERING — all indicators use ONLY past data (causal)
 # ─────────────────────────────────────────────────────────────────────────────
 def add_fractals(df: pd.DataFrame) -> pd.DataFrame:
-    """Williams fractal detection — uses ±2 bars, inherently causal."""
+    """Williams fractal detection; events are exposed only after t+2 confirms."""
     df = df.copy()
-    df["fractal_bull"] = 0
-    df["fractal_bear"] = 0
-    for i in range(2, len(df) - 2):
-        if (df["Low"].iloc[i] < df["Low"].iloc[i-2] and
-            df["Low"].iloc[i] < df["Low"].iloc[i-1] and
-            df["Low"].iloc[i] < df["Low"].iloc[i+1] and
-            df["Low"].iloc[i] < df["Low"].iloc[i+2]):
-            df.loc[df.index[i], "fractal_bull"] = 1
-        if (df["High"].iloc[i] > df["High"].iloc[i-2] and
-            df["High"].iloc[i] > df["High"].iloc[i-1] and
-            df["High"].iloc[i] > df["High"].iloc[i+1] and
-            df["High"].iloc[i] > df["High"].iloc[i+2]):
-            df.loc[df.index[i], "fractal_bear"] = 1
+    df["fractal_bull"], df["fractal_bear"] = confirmed_williams_fractals(
+        df["High"], df["Low"]
+    )
     return df
 
 
@@ -157,6 +145,13 @@ def build_features(df_raw: pd.DataFrame) -> pd.DataFrame:
     df["Vol_20"]    = df["Return"].rolling(20).std()
     df["Ret_Lag_1"] = df["Return"].shift(1)
     df["Ret_Lag_2"] = df["Return"].shift(2)
+    df["Hurst_126"] = rolling_hurst(
+        df["LogRet"], window=126, sub_windows=(8, 16, 32, 64)
+    )
+    df["Hurst_252"] = rolling_hurst(
+        df["LogRet"], window=252, sub_windows=(8, 16, 32, 64, 128)
+    )
+    df["Hurst_252_Change"] = df["Hurst_252"].diff()
 
     available = [c for c in FEATURE_COLS if c in df.columns]
     return df[available].copy()
@@ -238,9 +233,9 @@ def walk_forward_cv(n_folds: int = 5) -> dict:
     """
     Walk-forward validation on NIFTY 50 (representative index).
     Each fold: train on all preceding data, test on next ~1-year window.
-    Returns per-fold accuracy, precision, recall for SEBI reporting.
+    Returns per-fold classification metrics for research.
     """
-    print("\n📊 Walk-Forward Cross-Validation (SEBI Compliance)...")
+    print("\n📊 Walk-Forward Cross-Validation...")
     ticker = "^NSEI"
     df_raw = download_ticker(ticker, "2013-01-01", OOS_END)
     if df_raw.empty:
@@ -331,7 +326,7 @@ def train_and_save(output_dir: str = "models"):
     os.makedirs(output_dir, exist_ok=True)
 
     print("=" * 65)
-    print("  FractalEdge — SEBI-Ready Training Pipeline")
+    print("  FractalEdge — Legacy LSTM/XGBoost Training Pipeline")
     print(f"  Train : {TRAIN_START} → {TRAIN_END}")
     print(f"  Val   : {VAL_START}   → {VAL_END}")
     print(f"  OOS   : {OOS_START}   → {OOS_END}  ← NEVER SEEN DURING TRAINING")
@@ -506,7 +501,7 @@ def train_and_save(output_dir: str = "models"):
 
     mean_oos_acc = np.mean([v["accuracy"] for v in oos_results.values()]) if oos_results else 0
     print(f"\n  📌 Mean OOS Accuracy: {mean_oos_acc:.3f}")
-    print("  ⚠ NOTE: OOS accuracy 50-60% is realistic & tradable — be wary of >70%")
+    print("  ⚠ Accuracy alone does not establish predictive or economic value.")
 
     # ── Step 9: Save everything ───────────────────────────────────────────
     print("\n💾 Saving models and reports...")
@@ -534,7 +529,7 @@ def train_and_save(output_dir: str = "models"):
     print("\n🎉 Training complete!")
     print(f"   Mean Walk-Forward Accuracy : {wf_report.get('mean_accuracy', 'N/A'):.3f}")
     print(f"   Mean OOS Accuracy          : {mean_oos_acc:.3f}")
-    print("\n📋 SEBI Disclosure Summary:")
+    print("\n📋 Legacy model provenance:")
     print(f"   Training period            : {TRAIN_START} to {TRAIN_END}")
     print(f"   Out-of-sample test period  : {OOS_START} to {OOS_END}")
     print(f"   No forward-looking features used in inference")

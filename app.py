@@ -1,25 +1,29 @@
-# app.py — FractalEdge SEBI-Ready API
+# app.py — FractalEdge Research API
 """
-FIXES APPLIED:
-1. Returns OOS accuracy prominently — no hiding of model quality
-2. Clearly flags whether backtest period overlaps training data
-3. SEBI-mandated risk disclaimers in every response
-4. Returns realistic cost breakdown in response
-5. Model metadata (train period, OOS period) exposed in API
+The public dashboard uses independently refreshed daily data and the calibrated
+research artifact. The legacy /predict endpoint remains for compatibility and
+must not be treated as investment advice or verified strategy performance.
 """
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.cors import CORSMiddleware
 from typing import Optional
 import os, pickle
 import numpy as np
 import pandas as pd
 import yfinance as yf
-import pandas_ta as ta
 from tensorflow.keras.models import load_model
 import strategy
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+from fractaledge.auth import initialize_auth_db, router as auth_router
+from fractaledge.features.fractals import confirmed_williams_fractals
+from fractaledge.features.hurst import rolling_hurst
+from fractaledge.features import technical_indicators as ta
 
 # ─────────────────────────────────────────────────────────────────────────────
 BASE_DIR    = os.path.dirname(os.path.abspath(__file__))
@@ -28,18 +32,38 @@ MODELS_DIR  = os.path.join(BASE_DIR, "models")
 os.makedirs(STATIC_DIR, exist_ok=True)
 
 app = FastAPI(
-    title="FractalEdge — SEBI-Ready LSTM-XGBoost Trading Signal API",
+    title="FractalEdge — Quantitative Research API",
     description=(
-        "Hybrid LSTM+XGBoost trading signal system. "
-        "Model trained on 2015-2021 data. OOS test: 2023-present. "
-        "All backtest results include realistic Indian market transaction costs. "
-        "RISK DISCLAIMER: Past performance is not indicative of future results. "
-        "This system is not SEBI-registered investment advice."
+        "Research-only market-data and forecasting API. Forecast probabilities are "
+        "experimental, can be wrong, and are not investment advice or recommendations."
     ),
     version="3.0",
     docs_url="/docs",
     redoc_url="/redoc"
 )
+
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "FRACTALEDGE_ALLOWED_ORIGINS",
+        "http://localhost:8000,http://127.0.0.1:8000",
+    ).split(",")
+    if origin.strip()
+]
+if "*" in allowed_origins:
+    raise RuntimeError("FRACTALEDGE_ALLOWED_ORIGINS must list explicit origins, not '*'.")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
+app.include_router(auth_router)
+
+@app.on_event("startup")
+def initialize_account_store():
+    initialize_auth_db()
 
 if os.path.exists(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -88,24 +112,15 @@ FEATURE_COLS = [
     "BBL_20_2.0", "BBM_20_2.0", "BBU_20_2.0", "BBP_20_2.0",
     "ATR_14", "ADX_14", "CCI_20_0.015",
     "STOCHk_14_3_3", "STOCHd_14_3_3",
-    "Norm_Ret", "Vol_20", "Ret_Lag_1", "Ret_Lag_2"
+    "Norm_Ret", "Vol_20", "Ret_Lag_1", "Ret_Lag_2",
+    "Hurst_126", "Hurst_252", "Hurst_252_Change"
 ]
 
 def add_fractals(df):
     df = df.copy()
-    df["fractal_bull"] = 0
-    df["fractal_bear"] = 0
-    for i in range(2, len(df) - 2):
-        if (df["Low"].iloc[i] < df["Low"].iloc[i-2] and
-            df["Low"].iloc[i] < df["Low"].iloc[i-1] and
-            df["Low"].iloc[i] < df["Low"].iloc[i+1] and
-            df["Low"].iloc[i] < df["Low"].iloc[i+2]):
-            df.loc[df.index[i], "fractal_bull"] = 1
-        if (df["High"].iloc[i] > df["High"].iloc[i-2] and
-            df["High"].iloc[i] > df["High"].iloc[i-1] and
-            df["High"].iloc[i] > df["High"].iloc[i+1] and
-            df["High"].iloc[i] > df["High"].iloc[i+2]):
-            df.loc[df.index[i], "fractal_bear"] = 1
+    df["fractal_bull"], df["fractal_bear"] = confirmed_williams_fractals(
+        df["High"], df["Low"]
+    )
     return df
 
 def get_features(df):
@@ -155,6 +170,13 @@ def get_features(df):
     df["Vol_20"]    = df["Return"].rolling(20).std()
     df["Ret_Lag_1"] = df["Return"].shift(1)
     df["Ret_Lag_2"] = df["Return"].shift(2)
+    df["Hurst_126"] = rolling_hurst(
+        df["LogRet"], window=126, sub_windows=(8, 16, 32, 64)
+    )
+    df["Hurst_252"] = rolling_hurst(
+        df["LogRet"], window=252, sub_windows=(8, 16, 32, 64, 128)
+    )
+    df["Hurst_252_Change"] = df["Hurst_252"].diff()
 
     available = [c for c in FEATURE_COLS if c in df.columns]
     return df[available].copy()
@@ -201,7 +223,10 @@ async def serve_ui():
     if not os.path.exists(index_path):
         return HTMLResponse("<h1>UI not found. Place index.html in /static/</h1>", status_code=404)
     with open(index_path, "r", encoding="utf-8") as f:
-        return HTMLResponse(content=f.read())
+        return HTMLResponse(
+            content=f.read(),
+            headers={"Cache-Control": "no-store"},
+        )
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SCHEMAS
@@ -209,16 +234,15 @@ async def serve_ui():
 class PredictRequest(BaseModel):
     ticker:           str   = Field(...,   example="^NSEI")
     start_date:       str   = Field("2023-01-01", description=(
-        "Start date for backtest. Dates after 2023-01-01 are TRUE OOS "
-        "(model never trained on this data). Dates before 2022-01-01 "
-        "are IN-SAMPLE and will produce inflated metrics."
+        "Start date for the legacy research backtest. A date outside configured "
+        "training periods does not establish independent or investable performance."
     ))
     initial_capital:  float = Field(100_000.0, gt=0)
     stop_loss_pct:    float = Field(0.03, gt=0, le=0.5)
     take_profit_pct:  float = Field(0.06, gt=0, le=1.0)
     use_realistic_costs: bool = Field(True, description=(
         "If True, applies real Indian market costs: STT, exchange charges, "
-        "SEBI fee, GST, stamp duty, brokerage. Recommended for SEBI submission."
+        "SEBI fee, GST, stamp duty, brokerage. These are illustrative assumptions."
     ))
 
 class ModelInfo(BaseModel):
@@ -273,7 +297,7 @@ class SignalResponse(BaseModel):
     # Model info
     model_info:      ModelInfo
 
-    # SEBI
+    # Research disclaimer
     oos_accuracy:    Optional[float]
     disclaimer:      str
     success:         bool
@@ -294,18 +318,18 @@ async def predict_signal(req: PredictRequest):
     if req.start_date < "2022-01-01":
         backtest_warning = (
             "⚠ IN-SAMPLE: Your start date falls within the model's training period "
-            f"({_meta.get('train_period')}). These results are optimistic and CANNOT "
-            "be submitted to SEBI as evidence of strategy performance."
+            f"({_meta.get('train_period')}). Performance may be optimistic and is not "
+            "independent validation."
         )
     elif req.start_date < oos_start:
         backtest_warning = (
             "⚠ VALIDATION PERIOD: Backtest partially overlaps the model's "
-            "validation window. Results may be slightly optimistic."
+            "validation window. Results are not independent validation."
         )
     else:
         backtest_warning = (
-            "✅ OUT-OF-SAMPLE: Backtest period is fully outside model training data. "
-            "These results are suitable for SEBI performance disclosure."
+            "Outside the configured training window only. This does not establish "
+            "independent strategy validation, achievable returns, or regulatory compliance."
         )
 
     # Download data
@@ -325,7 +349,10 @@ async def predict_signal(req: PredictRequest):
         raise HTTPException(400, f"Data download failed: {e}")
 
     # Inference — NO future data used
-    feat_cols = [c for c in FEATURE_COLS if c in df.columns]
+    feat_cols = [
+        c for c in _meta.get("feature_cols", FEATURE_COLS)
+        if c in df.columns
+    ]
     X = _scaler.transform(df[feat_cols].values)
 
     TIME_STEPS = _meta.get("time_steps", 60)
@@ -430,10 +457,9 @@ async def predict_signal(req: PredictRequest):
         oos_accuracy=oos_acc,
 
         disclaimer=(
-            "RISK DISCLAIMER: This system generates algorithmic signals for research purposes. "
-            "Past performance does not guarantee future results. Markets can move against all models. "
-            "This is NOT registered investment advice under SEBI (Investment Advisers) Regulations, 2013. "
-            "Obtain proper SEBI IA registration before offering this as a paid service."
+            "Research and education only. This is not personalized investment advice or a "
+            "recommendation to buy or sell. Model probabilities can be wrong; past performance "
+            "does not guarantee future results."
         ),
         success=True,
         message="Signal generated successfully.",
@@ -449,15 +475,25 @@ async def health():
 
 @app.get("/model-info")
 async def model_info_endpoint():
-    """Returns model training metadata and OOS performance — for SEBI disclosure."""
+    """Return legacy model metadata and reported evaluation metrics."""
     load_models()
     return {
         "metadata": _meta,
         "oos_report": _oos_report,
         "walkforward_report": _wf_report,
         "disclaimer": (
-            "OOS accuracy reflects performance on data strictly after the training cutoff. "
-            "Walk-forward results use expanding window re-training. "
-            "All reported figures use realistic Indian market transaction costs."
+            "Reported metrics are not independently audited, do not guarantee future results, "
+            "and do not establish achievable or regulatory performance."
         )
     }
+
+
+@app.get("/{asset_name}", include_in_schema=False)
+async def serve_frontend_asset(asset_name: str):
+    """Serve the dashboard's relative assets locally and on static Pages."""
+    if asset_name not in {"app.js", "core.js", "model.json", "config.js"}:
+        raise HTTPException(status_code=404, detail="Not found")
+    asset_path = os.path.join(STATIC_DIR, asset_name)
+    if not os.path.isfile(asset_path):
+        raise HTTPException(status_code=404, detail=f"{asset_name} is unavailable")
+    return FileResponse(asset_path, headers={"Cache-Control": "no-store"})

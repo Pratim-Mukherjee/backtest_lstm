@@ -1,14 +1,11 @@
-# FractalEdge v3.0 — SEBI-Ready Requirements
-# Python 3.10+ recommended
+# FractalEdge research dashboard requirements
+# Python 3.10-3.12 supported
 # Install: pip install -r requirements.txt
 
 # Core data
 yfinance==0.2.41
 pandas==2.2.3
 numpy==1.26.4
-
-# Technical analysis
-pandas_ta==0.4.67b0
 
 # ML
 scikit-learn==1.4.0
@@ -22,3 +19,4 @@ pydantic==2.5.0
 
 # Utilities
 python-dotenv==1.0.0
+scipy==1.14.1
