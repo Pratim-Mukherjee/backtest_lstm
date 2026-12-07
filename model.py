@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src
 from fractaledge.features.fractals import confirmed_williams_fractals
 from fractaledge.features.hurst import rolling_hurst
 from fractaledge.features import technical_indicators as ta
+from fractaledge.validation import purged_train_stop
 
 warnings.filterwarnings("ignore")
 np.random.seed(42)
@@ -258,7 +259,8 @@ def walk_forward_cv(n_folds: int = 5) -> dict:
         if test_end_idx - train_end_idx < 50:
             continue
 
-        df_tr  = df_labeled.iloc[:train_end_idx]
+        train_stop = purged_train_stop(train_end_idx, FUTURE_PERIOD)
+        df_tr  = df_labeled.iloc[:train_stop]
         df_te  = df_labeled.iloc[train_end_idx:test_end_idx]
 
         feat_cols = [c for c in FEATURE_COLS if c in df_tr.columns]

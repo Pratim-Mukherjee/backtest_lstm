@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "research"))
 
-from experiment import summarise
+from experiment import expected_calibration_error, summarise
 from train import _assert_no_label_overlap
 
 
@@ -57,3 +57,7 @@ def test_training_labels_must_end_before_the_next_split():
         _assert_no_label_overlap(
             frame, "up5", train, overlapping_calibration, holdout
         )
+
+
+def test_expected_calibration_error_is_zero_for_balanced_half_probabilities():
+    assert expected_calibration_error([0, 1], [0.5, 0.5]) == 0

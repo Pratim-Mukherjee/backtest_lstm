@@ -1,0 +1,924 @@
+{
+  "_metadata": {
+    "test_years": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025
+    ],
+    "selection_cutoff_year": 2025,
+    "models": [
+      "logistic",
+      "boosting"
+    ],
+    "feature_sets": [
+      "without_h",
+      "H128_H256",
+      "H50_H100",
+      "hybrid"
+    ],
+    "bootstrap_samples": 1000,
+    "seed": 0
+  },
+  "metrics": {
+    "up20": {
+      "n": 85535,
+      "n_trading_days": 1737,
+      "date_start": "2019-01-01",
+      "date_end": "2025-12-31",
+      "base_rate": 0.5668161383316724,
+      "observed_rate": 0.581259133687964,
+      "always_majority_accuracy": 0.581259133687964,
+      "base_rate_logloss": 0.6808153538511433,
+      "logistic|without_h": {
+        "accuracy": 0.5764423920032735,
+        "auc": 0.5008703535081069,
+        "auc_by_year": [
+          0.5131986601145724,
+          0.513233956638574,
+          0.5101213685572117,
+          0.49528188154250613,
+          0.4884095488222422,
+          0.49066148491599115,
+          0.4951855739656512
+        ],
+        "average_precision": 0.5872266578140284,
+        "brier": 0.24507161551910833,
+        "logloss": 0.68325467033929,
+        "calibration_error_10": 0.024478223157003095,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H128_H256": {
+        "accuracy": 0.5656164143333139,
+        "auc": 0.5277756997630759,
+        "auc_by_year": [
+          0.48991045556163393,
+          0.5762253489722857,
+          0.513189668232086,
+          0.5079517478388735,
+          0.5616530279326543,
+          0.5715443548654173,
+          0.4739552949385811
+        ],
+        "average_precision": 0.6090235836972239,
+        "brier": 0.24426246796581422,
+        "logloss": 0.6816436941759457,
+        "calibration_error_10": 0.022214131030056854,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H50_H100": {
+        "accuracy": 0.5693575729233648,
+        "auc": 0.50564626632052,
+        "auc_by_year": [
+          0.5435602249543214,
+          0.5015911944904261,
+          0.44613875520026103,
+          0.4829756663330431,
+          0.5163922246021705,
+          0.5172415073917741,
+          0.5316242912716439
+        ],
+        "average_precision": 0.5862102288866526,
+        "brier": 0.24565232344034402,
+        "logloss": 0.6844497052409048,
+        "calibration_error_10": 0.028787680313970453,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|hybrid": {
+        "accuracy": 0.5564271935465014,
+        "auc": 0.5241430565729256,
+        "auc_by_year": [
+          0.5018709016918069,
+          0.5651475388026402,
+          0.4628901798095859,
+          0.49817092607953495,
+          0.5727936372147966,
+          0.5817619138468149,
+          0.4863662985652995
+        ],
+        "average_precision": 0.6097393241936755,
+        "brier": 0.24498301710159842,
+        "logloss": 0.68311183560916,
+        "calibration_error_10": 0.026365267435123543,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|without_h": {
+        "accuracy": 0.5743029169345881,
+        "auc": 0.5131720977879424,
+        "auc_by_year": [
+          0.5438876187724033,
+          0.5568704853093944,
+          0.4696129374337221,
+          0.46987121288723754,
+          0.4807909417992198,
+          0.5428001583928399,
+          0.5283713299207793
+        ],
+        "average_precision": 0.6088943018965234,
+        "brier": 0.24419320087858845,
+        "logloss": 0.6818833467089574,
+        "calibration_error_10": 0.02777972922844394,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H128_H256": {
+        "accuracy": 0.5748407084819079,
+        "auc": 0.5243888365812513,
+        "auc_by_year": [
+          0.5541956170338365,
+          0.5610057889325502,
+          0.48186601971729226,
+          0.5431493839032926,
+          0.4450828134828013,
+          0.5879722222907662,
+          0.4974500107082206
+        ],
+        "average_precision": 0.6126851032716165,
+        "brier": 0.24455889945302778,
+        "logloss": 0.6828096437570115,
+        "calibration_error_10": 0.04011074755223311,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H50_H100": {
+        "accuracy": 0.5730753492722277,
+        "auc": 0.5157638138152622,
+        "auc_by_year": [
+          0.5551230047898873,
+          0.5606054262971181,
+          0.43848287846829737,
+          0.4831178330208469,
+          0.4881480793199512,
+          0.5635165288435102,
+          0.5213529459672238
+        ],
+        "average_precision": 0.6109931845599359,
+        "brier": 0.24407588529663493,
+        "logloss": 0.6814831489571203,
+        "calibration_error_10": 0.028620633342986736,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|hybrid": {
+        "accuracy": 0.5731922604781668,
+        "auc": 0.5438128251866954,
+        "auc_by_year": [
+          0.565637347525941,
+          0.5813384106388512,
+          0.4737395412117045,
+          0.5625706950566589,
+          0.5373235509678315,
+          0.5964840841560016,
+          0.4895961467498791
+        ],
+        "average_precision": 0.6265650074253091,
+        "brier": 0.2430651584400709,
+        "logloss": 0.6794493101281901,
+        "calibration_error_10": 0.0316671883855422,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      }
+    },
+    "up5": {
+      "n": 85535,
+      "n_trading_days": 1737,
+      "date_start": "2019-01-01",
+      "date_end": "2025-12-31",
+      "base_rate": 0.5338934474349561,
+      "observed_rate": 0.5427252002104401,
+      "always_majority_accuracy": 0.5427252002104401,
+      "base_rate_logloss": 0.6897354764701706,
+      "logistic|without_h": {
+        "accuracy": 0.5386099257613842,
+        "auc": 0.5108923074610218,
+        "auc_by_year": [
+          0.5264545021573586,
+          0.4958236312384907,
+          0.5054100242906656,
+          0.4935620297722276,
+          0.509788229634493,
+          0.527921686486094,
+          0.5172860486478222
+        ],
+        "average_precision": 0.5446650339321567,
+        "brier": 0.24886710127734507,
+        "logloss": 0.690928395880583,
+        "calibration_error_10": 0.01333285734311795,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H128_H256": {
+        "accuracy": 0.5354767054422166,
+        "auc": 0.505064285885212,
+        "auc_by_year": [
+          0.5080155432789646,
+          0.49560527543642163,
+          0.5044215393425763,
+          0.4834688545622167,
+          0.5107662995648561,
+          0.5225412904165152,
+          0.5106311985949333
+        ],
+        "average_precision": 0.5444569076437393,
+        "brier": 0.2490828981153802,
+        "logloss": 0.6913653778953737,
+        "calibration_error_10": 0.013266395226495857,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H50_H100": {
+        "accuracy": 0.5310691529783129,
+        "auc": 0.5056632346033202,
+        "auc_by_year": [
+          0.5149588143811222,
+          0.5070677540743276,
+          0.47215781986051364,
+          0.5069048939146805,
+          0.5228013507449134,
+          0.5072481988869333,
+          0.5085038103607507
+        ],
+        "average_precision": 0.5410183601075413,
+        "brier": 0.24939195957719784,
+        "logloss": 0.6919910128085843,
+        "calibration_error_10": 0.016053040655342955,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|hybrid": {
+        "accuracy": 0.5268486584439118,
+        "auc": 0.5012486683190717,
+        "auc_by_year": [
+          0.4945371405789238,
+          0.5079883878555632,
+          0.47508261141881547,
+          0.4933307437899311,
+          0.5188683626135879,
+          0.511861959279398,
+          0.5070714726972829
+        ],
+        "average_precision": 0.5416821298186936,
+        "brier": 0.2496748493030247,
+        "logloss": 0.6925657379718989,
+        "calibration_error_10": 0.01628951553224721,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|without_h": {
+        "accuracy": 0.5355819255275618,
+        "auc": 0.5157697113830854,
+        "auc_by_year": [
+          0.5269157392253548,
+          0.5238128197411978,
+          0.49346995632650137,
+          0.46721162586792686,
+          0.5301682788850396,
+          0.5470455074154259,
+          0.521764052220152
+        ],
+        "average_precision": 0.5504008340304437,
+        "brier": 0.24897967865496148,
+        "logloss": 0.691147253222522,
+        "calibration_error_10": 0.01491090781451442,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H128_H256": {
+        "accuracy": 0.5237738937277138,
+        "auc": 0.5120114396346201,
+        "auc_by_year": [
+          0.514115356029964,
+          0.5208298155474631,
+          0.49967292881270553,
+          0.5138217819282105,
+          0.48082230721916447,
+          0.5541107928403409,
+          0.5007070950644921
+        ],
+        "average_precision": 0.555677770967655,
+        "brier": 0.2499277322943975,
+        "logloss": 0.6930638019166587,
+        "calibration_error_10": 0.018949945895849883,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H50_H100": {
+        "accuracy": 0.5246624188928509,
+        "auc": 0.5049053238591658,
+        "auc_by_year": [
+          0.5270525491643143,
+          0.5136612351500661,
+          0.4718806741520999,
+          0.45887177838236276,
+          0.5077489560123907,
+          0.5450732746869114,
+          0.5100487994660151
+        ],
+        "average_precision": 0.5463840437525118,
+        "brier": 0.2501294074530741,
+        "logloss": 0.6934615893528613,
+        "calibration_error_10": 0.02301407372943459,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|hybrid": {
+        "accuracy": 0.5179517156719472,
+        "auc": 0.5075222920248785,
+        "auc_by_year": [
+          0.5167102512188811,
+          0.5061799744345085,
+          0.4861754569960336,
+          0.5218771422830533,
+          0.46866184601804833,
+          0.542556890198406,
+          0.5104944830252188
+        ],
+        "average_precision": 0.5520866932001993,
+        "brier": 0.25002364478049866,
+        "logloss": 0.693231760789221,
+        "calibration_error_10": 0.023031223935573122,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      }
+    },
+    "volup": {
+      "n": 85535,
+      "n_trading_days": 1737,
+      "date_start": "2019-01-01",
+      "date_end": "2025-12-31",
+      "base_rate": 0.3932056895828289,
+      "observed_rate": 0.3808265622259894,
+      "always_majority_accuracy": 0.6191734377740107,
+      "base_rate_logloss": 0.6648474264732556,
+      "logistic|without_h": {
+        "accuracy": 0.6307827205237622,
+        "auc": 0.6206454567401697,
+        "auc_by_year": [
+          0.658626942755462,
+          0.7763049506108707,
+          0.5499679443146952,
+          0.6286508310599137,
+          0.5354115585226132,
+          0.6173333878391462,
+          0.5782225820784863
+        ],
+        "average_precision": 0.49554533201390366,
+        "brier": 0.22516312708306688,
+        "logloss": 0.6405451573711431,
+        "calibration_error_10": 0.017206373034464675,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H128_H256": {
+        "accuracy": 0.6291459636406149,
+        "auc": 0.6189697856075851,
+        "auc_by_year": [
+          0.6486708887039597,
+          0.7780721036102932,
+          0.5546977724234216,
+          0.6278088036948379,
+          0.5296244120990571,
+          0.6134421854645012,
+          0.5804723332570243
+        ],
+        "average_precision": 0.4939459293059076,
+        "brier": 0.22513557209851456,
+        "logloss": 0.640364683748336,
+        "calibration_error_10": 0.013918271155099965,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|H50_H100": {
+        "accuracy": 0.6289004501081429,
+        "auc": 0.6207192171791773,
+        "auc_by_year": [
+          0.6620288270394931,
+          0.7720913181891866,
+          0.5535395699841366,
+          0.621665118320588,
+          0.5364093183692575,
+          0.6229740986401592,
+          0.57632626971142
+        ],
+        "average_precision": 0.4914386559344073,
+        "brier": 0.22550135499986443,
+        "logloss": 0.6412797240071242,
+        "calibration_error_10": 0.015035438885071065,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "logistic|hybrid": {
+        "accuracy": 0.6283977319226047,
+        "auc": 0.6193254567922092,
+        "auc_by_year": [
+          0.6525177502778675,
+          0.7726822434860906,
+          0.5601250758827349,
+          0.622305038564779,
+          0.5307517887791722,
+          0.6174591766459075,
+          0.5794371239089126
+        ],
+        "average_precision": 0.49068689221071254,
+        "brier": 0.22537659960464754,
+        "logloss": 0.6409027169872683,
+        "calibration_error_10": 0.013551293827225534,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|without_h": {
+        "accuracy": 0.6304436780265389,
+        "auc": 0.6120938229747102,
+        "auc_by_year": [
+          0.6467896292702434,
+          0.7323286076796579,
+          0.5432230259627566,
+          0.6044919506557177,
+          0.550512393286227,
+          0.6237200868757149,
+          0.5835910670926538
+        ],
+        "average_precision": 0.4888174518141877,
+        "brier": 0.22656489633076382,
+        "logloss": 0.6445200127423678,
+        "calibration_error_10": 0.015200920589440952,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H128_H256": {
+        "accuracy": 0.6272636932249956,
+        "auc": 0.604522630237969,
+        "auc_by_year": [
+          0.6384296605308017,
+          0.7197245635397294,
+          0.522687249821815,
+          0.6052115861732239,
+          0.5418672820587122,
+          0.6238786913147221,
+          0.5798593782267791
+        ],
+        "average_precision": 0.48032663349621263,
+        "brier": 0.22790724368396978,
+        "logloss": 0.6475550809078388,
+        "calibration_error_10": 0.01595684132828985,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|H50_H100": {
+        "accuracy": 0.6296603729467469,
+        "auc": 0.6056732284353318,
+        "auc_by_year": [
+          0.6417362653618036,
+          0.6964592131841845,
+          0.5436639971208593,
+          0.6030769724398966,
+          0.5506582679490895,
+          0.6242036301565568,
+          0.5799142528349321
+        ],
+        "average_precision": 0.4839381580493797,
+        "brier": 0.227538357628898,
+        "logloss": 0.6467517527142645,
+        "calibration_error_10": 0.014570106255935328,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      },
+      "boosting|hybrid": {
+        "accuracy": 0.6275208978780616,
+        "auc": 0.5979359301344471,
+        "auc_by_year": [
+          0.6349278625790998,
+          0.6911973897727085,
+          0.5138541472189638,
+          0.6035257044860473,
+          0.5410822113991485,
+          0.6239980318096956,
+          0.5769661636754662
+        ],
+        "average_precision": 0.4772128344856366,
+        "brier": 0.22872945069734066,
+        "logloss": 0.6494199834220467,
+        "calibration_error_10": 0.014959742322786145,
+        "n": 85535,
+        "n_trading_days": 1737,
+        "date_start": "2019-01-01",
+        "date_end": "2025-12-31"
+      }
+    }
+  },
+  "paired_auc_gain_intervals": {
+    "up20|logistic|H128_H256-vs-no-H": {
+      "auc_gain": 0.026905346254969018,
+      "ci95": [
+        -0.012281254887652566,
+        0.05954540352603396
+      ],
+      "years_better": 5,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|logistic|H50_H100-vs-no-H": {
+      "auc_gain": 0.004775912812413067,
+      "ci95": [
+        -0.0254918398243143,
+        0.032314265813788566
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|logistic|hybrid-vs-no-H": {
+      "auc_gain": 0.023272703064818608,
+      "ci95": [
+        -0.020717187330788214,
+        0.06662731482611409
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|logistic|H50_H100-vs-H128_H256": {
+      "auc_gain": -0.02212943344255595,
+      "ci95": [
+        -0.05993204711396922,
+        0.026660532628935488
+      ],
+      "years_better": 2,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|logistic|hybrid-vs-H128_H256": {
+      "auc_gain": -0.0036326431901504102,
+      "ci95": [
+        -0.018870425624874457,
+        0.01352263278929398
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|boosting|H128_H256-vs-no-H": {
+      "auc_gain": 0.011216738793309025,
+      "ci95": [
+        -0.02001689741643595,
+        0.04161758634842467
+      ],
+      "years_better": 5,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|boosting|H50_H100-vs-no-H": {
+      "auc_gain": 0.0025917160273197792,
+      "ci95": [
+        -0.013802069335062271,
+        0.0209786822045519
+      ],
+      "years_better": 5,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|boosting|hybrid-vs-no-H": {
+      "auc_gain": 0.030640727398753047,
+      "ci95": [
+        -0.010157408394282644,
+        0.06331405057282884
+      ],
+      "years_better": 6,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|boosting|H50_H100-vs-H128_H256": {
+      "auc_gain": -0.008625022765989246,
+      "ci95": [
+        -0.03904341869941907,
+        0.021028213607814785
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up20|boosting|hybrid-vs-H128_H256": {
+      "auc_gain": 0.019423988605444024,
+      "ci95": [
+        -0.0032564647679731128,
+        0.04772958583473595
+      ],
+      "years_better": 5,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|logistic|H128_H256-vs-no-H": {
+      "auc_gain": -0.005828021575809702,
+      "ci95": [
+        -0.016639388296517055,
+        0.0033100389103548028
+      ],
+      "years_better": 1,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|logistic|H50_H100-vs-no-H": {
+      "auc_gain": -0.00522907285770149,
+      "ci95": [
+        -0.018914566939189973,
+        0.010007929957235234
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|logistic|hybrid-vs-no-H": {
+      "auc_gain": -0.009643639141949902,
+      "ci95": [
+        -0.02552731543181821,
+        0.005760018407714088
+      ],
+      "years_better": 2,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|logistic|H50_H100-vs-H128_H256": {
+      "auc_gain": 0.0005989487181082118,
+      "ci95": [
+        -0.015020861943207588,
+        0.01551255908974541
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|logistic|hybrid-vs-H128_H256": {
+      "auc_gain": -0.0038156175661401997,
+      "ci95": [
+        -0.01603428924355526,
+        0.007877571706818054
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|boosting|H128_H256-vs-no-H": {
+      "auc_gain": -0.0037582717484653805,
+      "ci95": [
+        -0.024121820419854823,
+        0.02117564776569319
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|boosting|H50_H100-vs-no-H": {
+      "auc_gain": -0.010864387523919725,
+      "ci95": [
+        -0.01990047218759798,
+        -0.0009714471428422719
+      ],
+      "years_better": 1,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|boosting|hybrid-vs-no-H": {
+      "auc_gain": -0.00824741935820695,
+      "ci95": [
+        -0.03288050268328078,
+        0.01883761638357128
+      ],
+      "years_better": 1,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|boosting|H50_H100-vs-H128_H256": {
+      "auc_gain": -0.007106115775454344,
+      "ci95": [
+        -0.030288186791117937,
+        0.013021683577710526
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "up5|boosting|hybrid-vs-H128_H256": {
+      "auc_gain": -0.0044891476097415695,
+      "ci95": [
+        -0.01911597760901922,
+        0.0080314696958985
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|logistic|H128_H256-vs-no-H": {
+      "auc_gain": -0.0016756711325845997,
+      "ci95": [
+        -0.005606959164653497,
+        0.0024972172904334454
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|logistic|H50_H100-vs-no-H": {
+      "auc_gain": 7.376043900767357e-05,
+      "ci95": [
+        -0.004509404151739985,
+        0.004233481860289264
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|logistic|hybrid-vs-no-H": {
+      "auc_gain": -0.0013199999479604247,
+      "ci95": [
+        -0.005930669806494378,
+        0.004353457797134322
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|logistic|H50_H100-vs-H128_H256": {
+      "auc_gain": 0.0017494315715922732,
+      "ci95": [
+        -0.005230338200649162,
+        0.008045194424141894
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|logistic|hybrid-vs-H128_H256": {
+      "auc_gain": 0.00035567118462417495,
+      "ci95": [
+        -0.004186304971509827,
+        0.004392744029069017
+      ],
+      "years_better": 4,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|boosting|H128_H256-vs-no-H": {
+      "auc_gain": -0.007571192736741149,
+      "ci95": [
+        -0.01278518953410957,
+        -0.0009126580355698592
+      ],
+      "years_better": 2,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|boosting|H50_H100-vs-no-H": {
+      "auc_gain": -0.00642059453937844,
+      "ci95": [
+        -0.018578292912922352,
+        0.0013089557147481987
+      ],
+      "years_better": 3,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|boosting|hybrid-vs-no-H": {
+      "auc_gain": -0.014157892840263111,
+      "ci95": [
+        -0.026734839864618512,
+        -0.0023853385569754314
+      ],
+      "years_better": 1,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|boosting|H50_H100-vs-H128_H256": {
+      "auc_gain": 0.0011505981973627083,
+      "ci95": [
+        -0.010910103458032935,
+        0.009803865572198044
+      ],
+      "years_better": 5,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    },
+    "volup|boosting|hybrid-vs-H128_H256": {
+      "auc_gain": -0.006586700103521962,
+      "ci95": [
+        -0.01660302908431837,
+        0.0002423890511972517
+      ],
+      "years_better": 1,
+      "years": 7,
+      "first_test_year": 2019,
+      "last_test_year": 2025,
+      "bootstrap": "paired two-stage resampling of test years and calendar quarters"
+    }
+  }
+}

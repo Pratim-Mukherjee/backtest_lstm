@@ -1,7 +1,10 @@
 """Features at day t use data up to the close of day t only."""
 import numpy as np
 import pandas as pd
-from fractal import rolling_hurst
+if __package__:
+    from .fractal import rolling_hurst
+else:
+    from fractal import rolling_hurst
 
 BASE = ["r1", "r5", "r20", "r60", "vol20", "vol_ratio", "rsi14", "d_sma20", "d_sma50", "d_sma200",
         "volume_z", "range", "frac_high", "frac_low", "mkt_r5", "mkt_r20", "mkt_vol20"]
@@ -11,7 +14,10 @@ def log_returns(close):
     r = np.log(close).diff()
     return r.mask(r.abs() > 0.25, 0.0)   # unadjusted demergers/corporate actions, not real moves
 
-def stock_features(df):
+def stock_features(df, additional_hurst_windows=()):
+    additional_hurst_windows = tuple(dict.fromkeys(additional_hurst_windows))
+    if any(window <= 0 or window in (128, 256) for window in additional_hurst_windows):
+        raise ValueError("Additional Hurst windows must be positive and distinct from 128 and 256.")
     f = pd.DataFrame(index=df.index)
     r = log_returns(df.Close)
     px = np.exp(r.fillna(0).cumsum())
@@ -39,6 +45,12 @@ def stock_features(df):
     f["h_change"] = f.h128 - f.h128.shift(20)
     f["h_vol"] = rolling_hurst(r.abs().to_numpy(), 256)
     f["h_trend"] = (f.h128 - 0.5) * np.sign(f.r20)
+    for window in additional_hurst_windows:
+        hurst = rolling_hurst(x, window)
+        f[f"h{window}"] = hurst
+        f[f"h{window}_change"] = f[f"h{window}"] - f[f"h{window}"].shift(20)
+        f[f"h{window}_vol"] = rolling_hurst(r.abs().to_numpy(), window)
+        f[f"h{window}_trend"] = (f[f"h{window}"] - 0.5) * np.sign(f.r20)
     return f
 
 def labels(df):
@@ -52,17 +64,28 @@ def labels(df):
     y["volup"] = (fv > r.rolling(60).std()).astype(float).where(fv.notna())
     return y
 
-def panel(data):
-    mkt = stock_features(data["nifty 50"])
+def panel(data, additional_hurst_windows=()):
+    additional_hurst_windows = tuple(dict.fromkeys(additional_hurst_windows))
+    if any(window <= 0 or window in (128, 256) for window in additional_hurst_windows):
+        raise ValueError("Additional Hurst windows must be positive and distinct from 128 and 256.")
+    mkt = stock_features(data["nifty 50"], additional_hurst_windows)
     frames = []
     for s, df in data.items():
-        f = mkt.copy() if s == "nifty 50" else stock_features(df)
+        f = mkt.copy() if s == "nifty 50" else stock_features(df, additional_hurst_windows)
         for a, b in (("mkt_r5", "r5"), ("mkt_r20", "r20"), ("mkt_vol20", "vol20"), ("mkt_h256", "h256")):
             f[a] = mkt[b].reindex(f.index)
+        for window in additional_hurst_windows:
+            f[f"mkt_h{window}"] = mkt[f"h{window}"].reindex(f.index)
         if s == "nifty 50":
             f["volume_z"] = f.volume_z.fillna(0)
         out = f.join(labels(df))
         out["symbol"] = s
         frames.append(out)
     p = pd.concat(frames).rename_axis("date").reset_index()
-    return p.replace([np.inf, -np.inf], np.nan).dropna(subset=BASE + HURST)
+    extra_cols = [
+        column
+        for window in additional_hurst_windows
+        for column in (f"h{window}", f"h{window}_change", f"h{window}_vol",
+                       f"h{window}_trend", f"mkt_h{window}")
+    ]
+    return p.replace([np.inf, -np.inf], np.nan).dropna(subset=BASE + HURST + extra_cols)

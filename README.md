@@ -58,13 +58,23 @@ python scripts/train_all_models.py
 
 This command fetches and validates the latest available daily data for the NIFTY 50 index and the current constituent universe, then:
 
-1. Runs expanding chronological, horizon-gapped comparisons for logistic regression, boosted trees, and LSTM, with and without Hurst features.
-2. Estimates uncertainty in the paired Hurst-feature performance differences by resampling calendar quarters.
+1. Runs expanding chronological, horizon-gapped comparisons for logistic regression, boosted trees, and LSTM, with and without Hurst features. It reports AUC, average precision, Brier score, log loss, 10-bin calibration error, pooled rows, and distinct trading days. The development walk-forward cutoff defaults to 2025 (`--max-test-year 2025`).
+2. Estimates uncertainty in paired Hurst-feature differences by resampling calendar quarters within each test year; the interval is for the mean annual AUC difference, not pooled-row AUC.
 3. Fits calibrated 5-session and 20-session direction and 10-session volatility probability models using chronological training, calibration, and later holdout periods.
 4. Writes the validated evidence to `research/results.json` and `research/significance.json`, the forecast artifact to `static/model.json`, and the local raw CSV cache to `data/raw/eod2/`.
 
 The walk-forward LSTM experiment can take a long time and needs adequate memory. It deliberately runs all model comparisons rather than presenting the supplied ZIP's unverified precomputed results. If the fresh provider data is incomplete or invalid, training stops rather than replacing the forecast artifact with fabricated results.
-The chronological model split keeps training, calibration, and holdout periods separate, with a 35-calendar-day label gap. Training checks each symbol's future label-end date against the next split. Holdout data are never moved into training to make the training date newer.
+The chronological model split keeps training, calibration, and holdout periods separate, with a 35-calendar-day label gap. Training checks each symbol's future label-end date against the next split; legacy walk-forward folds also purge the forward-label horizon. Holdout data are never moved into training to make the training date newer.
+
+The 2026 walk-forward period has already been inspected and overlaps the reported holdout period. Treat it as consumed evidence, not an untouched test set; the experiment runner now defaults to test years through 2025 so it is not reused for feature selection. A genuinely fresh final evaluation requires data from a later, previously unseen period.
+
+To screen the original H128/H256 features against H50/H100, their hybrid, and a no-Hurst baseline without replacing the existing evidence or forecast, run:
+
+```bash
+python research/hurst_window_experiment.py data/raw/eod2 --output-dir research/hurst_window_output --bootstrap-samples 1000 --seed 0
+```
+
+This optional screen uses only the 2019–2025 development folds and writes separate paired predictions and metrics. The current R/S implementation has only two scales for a 50-observation window and three for a 100-observation window, so treat these short-window estimates as noisy candidates, not an assumed improvement.
 
 Some symbols in the provider have malformed OHLC candles in their oldest history. The loader reports and discards each affected symbol's records through its last malformed candle, then uses only the later data; it does not invent or repair prices. If no later clean observations remain, that symbol is rejected.
 
@@ -116,6 +126,12 @@ Serve `pages-build/` with any static file server. To exercise repository-subpath
 - Daily moves above 25% are masked in return features as a basic corporate-action safeguard. This can also mask genuine extreme moves.
 - Forecast model holdout metrics are not a live guarantee, and they are not a cost-adjusted backtest. The dashboard does not tell users to buy or sell.
 - Data availability, revisions, terms of use, and delays are controlled by the third-party source.
+
+## Portfolio backtest research
+
+The separate [`research/portfolio_backtest.py`](./research/portfolio_backtest.py) framework supports effective-dated membership, calibrated forecast provenance, nested chronological strategy selection, next-session-open execution, configurable Indian equity delivery charges, benchmarks, regime summaries, and cost/slippage sensitivity. It fails closed when point-in-time membership is missing and refuses to overwrite a result file.
+
+No empirical portfolio result is available: the repository lacks point-in-time constituents, complete historical prices for removed members, and archived fold-specific calibrated production forecasts. The framework's optional logistic/Platt OOF forecasts are research-only and are not the production model's historical predictions. The consumed 2026 holdout is excluded. Read the [audit and status report](./research/portfolio_backtest_report.md) before supplying data or interpreting synthetic tests. **This system is not ready for trading.**
 
 ## Architecture
 

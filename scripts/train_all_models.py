@@ -22,7 +22,13 @@ def main() -> None:
         frame.to_csv(DATA_CACHE / f"{symbol}.csv", index_label="Date")
 
     commands = [
-        [sys.executable, str(RESEARCH / "experiment.py"), str(DATA_CACHE)],
+        [
+            sys.executable,
+            str(RESEARCH / "experiment.py"),
+            str(DATA_CACHE),
+            "--max-test-year",
+            "2025",
+        ],
         [sys.executable, str(RESEARCH / "significance.py")],
         [sys.executable, str(RESEARCH / "train.py"), str(DATA_CACHE)],
     ]
