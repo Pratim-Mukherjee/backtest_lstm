@@ -30,7 +30,11 @@ export function rsPoints(x) {
   return SIZES.filter(n => n <= Math.floor(x.length / 2)).map(n => ({ n, observed: meanRS(x, n), random: expectedRS(n) }));
 }
 export function hurst(x) {
-  const p = rsPoints(x), lx = p.map(q => Math.log(q.n)), m = mean(lx);
+  const p = SIZES.filter(n => n <= x.length)
+    .map(n => ({ n, observed: meanRS(x, n), random: expectedRS(n) }))
+    .filter(q => Number.isFinite(q.observed) && q.observed > 0);
+  if (p.length < 2) return NaN;
+  const lx = p.map(q => Math.log(q.n)), m = mean(lx);
   let num = 0, den = 0;
   p.forEach((q, i) => { const d = lx[i] - m; num += d * (Math.log(q.observed) - Math.log(q.random)); den += d * d; });
   return 0.5 + num / den;

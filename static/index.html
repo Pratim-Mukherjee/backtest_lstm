@@ -4,20 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f7f8">
-<title>FractalEdge — Market Research</title>
+<title>NIFTY Market Study — Historical Research</title>
 <link rel="stylesheet" href="./theme.css">
 <script src="./config.js"></script>
 </head>
 <body>
 <div class="shell">
   <aside aria-label="Main navigation">
-    <div class="brand"><span class="brand-mark">F</span><span class="brand-name">FractalEdge</span></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">N</span><span class="brand-name">NIFTY Market Study</span></div>
     <div>
       <p class="nav-label">Workspace</p>
       <nav class="nav">
         <button class="active" type="button" data-view="overview"><span class="nav-text">Overview</span></button>
         <button type="button" data-view="research"><span class="nav-text">Research</span></button>
         <button type="button" data-view="backtest"><span class="nav-text">Backtest</span></button>
+        <button type="button" data-view="about"><span class="nav-text">About</span></button>
       </nav>
     </div>
     <!-- PAGES_EXCLUDE_START -->
@@ -29,11 +30,11 @@
       </nav>
     </div>
     <!-- PAGES_EXCLUDE_END -->
-    <div class="side-note"><strong>Research workspace</strong>Market data is delayed daily data. Model outputs are experimental and not trade instructions.</div>
+    <div class="side-note"><strong>Historical study</strong>No demonstrated trading edge. Prices are intentionally delayed; no per-stock forecasts are shown.</div>
   </aside>
   <div class="main">
     <header class="topbar">
-      <div class="topbar-title" id="pageTitle">Market overview</div>
+      <div class="topbar-title" id="pageTitle">NIFTY Market Study</div>
       <!-- PAGES_EXCLUDE_START -->
       <div class="top-actions">
         <span class="muted" id="accountLabel">Guest session</span>
@@ -45,19 +46,19 @@
     <main class="content">
       <section class="view" id="view-overview">
         <div class="heading-row">
-          <div><div class="eyebrow">Daily market brief</div><h1>Market overview</h1><p class="subtitle">Real observations, transparent model evidence.</p></div>
+          <div><div class="eyebrow">Historical market research</div><h1>NIFTY 50 market observations</h1><p class="subtitle">Historical observations and experimental model diagnostics; no established trading edge.</p></div>
           <div class="controls">
             <div class="field"><label for="symbol">Market / instrument</label><select id="symbol"></select></div>
-            <button class="button primary" id="refresh" type="button">Refresh data</button>
+            <button class="button primary" id="refresh" type="button" aria-label="Refresh market data">Refresh data</button>
           </div>
         </div>
         <p id="status" class="status" role="status" aria-live="polite">Loading market data…</p>
         <div id="results" hidden>
           <div class="grid kpis">
             <section class="card"><div class="kpi-label">Latest close <span class="pill">Daily</span></div><div class="kpi-value" id="latestPrice">—</div><div class="kpi-foot" id="priceDate">Actual source observation</div></section>
-            <section class="card" id="up5Card"><div class="kpi-label">5-session direction <span class="pill warning-pill">No demonstrated skill</span></div><div class="kpi-value" id="up5">—</div><div class="kpi-foot" id="up5Text"></div><p class="explain" id="up5Confidence"></p></section>
-            <section class="card"><div class="kpi-label">Higher close · 20 sessions</div><div class="kpi-value" id="up">—</div><div class="kpi-foot" id="upText"></div><p class="explain" id="upConfidence"></p></section>
-            <section class="card"><div class="kpi-label">Higher volatility · 10 sessions</div><div class="kpi-value" id="vol">—</div><div class="kpi-foot" id="volText"></div><p class="explain" id="volConfidence"></p></section>
+            <section class="card"><div class="kpi-label">5-session direction <span class="pill warning-pill">Not a signal</span></div><div class="kpi-value message-value" id="up5">Not shown: no demonstrated skill</div><div class="kpi-foot" id="up5Text"></div><p class="explain" id="up5Confidence"></p></section>
+            <section class="card"><div class="kpi-label">20-session direction <span class="pill warning-pill">Not a signal</span></div><div class="kpi-value message-value" id="up">Not shown: no demonstrated skill</div><div class="kpi-foot" id="upText"></div><p class="explain" id="upConfidence"></p></section>
+            <section class="card"><div class="kpi-label">More volatile than the last 60 sessions (experimental)</div><div class="kpi-value" id="vol">—</div><div class="kpi-foot" id="volText"></div><p class="explain" id="volConfidence"></p></section>
           </div>
           <div class="grid panel-grid">
             <section class="card">
@@ -66,21 +67,30 @@
             </section>
             <div class="stack">
               <section class="card"><div class="card-head"><div><h2>Rolling Hurst estimate</h2><p class="muted">256 observations; describes scaling in past returns, not direction.</p></div><span class="pill">H = <span id="h">—</span></span></div><p id="hText" class="muted"></p><div class="chart-read" id="hRead"></div><svg class="chart" id="hChart"></svg></section>
-              <section class="card"><h2>How to read these forecasts</h2><p class="muted">Model probabilities describe historical classification estimates, not expected returns or trading confidence. Compare them with the holdout and walk-forward evidence before drawing conclusions.</p><div class="notice">The training universe uses current index members rather than verified point-in-time membership. Cost-aware performance remains untested. This research is not an investment recommendation.</div></section>
+              <section class="card"><h2>How to read this study</h2><p class="muted">No 5- or 20-session direction probability is displayed. The experimental volatility estimate is for NIFTY 50 only and is not an expected return or trading instruction. No per-stock forecasts are shown.</p><div class="notice">Evidence uses current symbols, not verified point-in-time membership. Dividends and trading costs are not included. No profitable strategy has been demonstrated.</div></section>
             </div>
           </div>
           <section class="card section-gap"><div class="card-head"><div><h2>How R/S is measured</h2><p class="muted">Cumulative deviations within recent return blocks; the vertical bracket marks each block's range.</p></div></div><svg class="chart" id="rsIllustration" role="img" aria-label="Cumulative deviation paths for block sizes 8, 16, 32, 64 and 128"></svg></section>
           <section class="card section-gap"><div class="card-head"><div><h2>Rescaled-range observations</h2><p class="muted">Measured R/S compared with the Anis–Lloyd random-noise reference.</p></div></div><div class="scroll"><table id="rs"></table></div></section>
         </div>
-        <div class="footnote">Provider prices are third-party daily observations, not live quotes; they are adjusted for splits/bonuses, not dividends, and may be delayed or revised. Uploaded CSV data are user-supplied and not independently verified. Research only; not investment advice.</div>
+        <div class="footnote">Third-party prices are intentionally delayed by at least 93 days for this public display; they are not live quotes and may be revised. Uploaded CSV data remain user-supplied and are delayed by the same rule. Data licence status is unverified. Research only; not investment advice.</div>
       </section>
 
       <section class="view" id="view-research" hidden>
-        <div class="heading-row"><div><div class="eyebrow">Methodology</div><h1>Research evidence</h1><p class="subtitle">Chronological walk-forward comparisons; every test year uses earlier training data.</p></div></div>
-        <section class="card"><h2>Holdout and walk-forward evidence</h2><p class="muted" id="evidencePeriod">Chronological splits keep training, calibration and holdout periods separate. Sample rows pool symbols; distinct dates count market sessions.</p><div class="scroll"><table id="forecastEvidence"></table></div></section>
-        <section class="card section-gap"><h2>Does Hurst add out-of-sample ranking value?</h2><p class="muted" id="walkforwardPeriod">AUC 0.50 is chance-level ranking. Intervals describe H-feature uplift, not forecast certainty.</p><div class="scroll"><table id="evidence"></table></div></section>
-        <section class="card section-gap"><h2>Interpretation and known limits</h2><p class="muted">Historical members must be evaluated using membership known at each date. Results are not reliable until verified point-in-time constituents and cost-aware portfolio results are available. No metric implies future profit.</p></section>
-        <section class="card section-gap"><h2>Training, calibration and holdout</h2><p class="muted" id="splitExplanation">Loading model split dates…</p><p class="muted">For each target, the calibrated forecast is fitted before a separate chronological holdout. A 35-calendar-day gap separates label windows. Label overlap is checked by each symbol's future target date; holdout data are never moved into training to make the training date newer.</p></section>
+        <div class="heading-row"><div><div class="eyebrow">Methodology</div><h1>Research evidence</h1><p class="subtitle">Gate 0 walk-forward comparisons, limited to 2019–2025.</p></div></div>
+        <section class="card"><p class="verdict" id="researchVerdict">Hurst features did not reliably improve prediction.</p><p class="muted" id="selectionStatus">2026 was inspected, not used for selection.</p></section>
+        <div class="grid evidence-grid section-gap" id="targetEvidence" aria-live="polite"></div>
+        <details class="card section-gap">
+          <summary>Research glossary</summary>
+          <dl class="glossary">
+            <dt>AUC</dt><dd>How often a model ranks a randomly chosen positive example above a negative one. 0.50 is chance-level ranking; it does not measure returns.</dd>
+            <dt>Brier score</dt><dd>Mean squared error of predicted probabilities; lower is better, but it does not establish a trading edge.</dd>
+            <dt>Hurst estimate (H)</dt><dd>A sample statistic describing scaling in past returns. It is not a directional forecast.</dd>
+            <dt>Rescaled range (R/S)</dt><dd>The range of cumulative deviations from the mean, divided by the block's standard deviation.</dd>
+            <dt>H uplift</dt><dd>The change in walk-forward AUC after adding Hurst features. Its interval includes uncertainty across test years and calendar quarters.</dd>
+          </dl>
+        </details>
+        <section class="card section-gap"><h2>Training, calibration and holdout</h2><p class="muted" id="splitExplanation">Loading model split dates…</p><p class="muted">For each target, training, calibration and holdout are chronological, with a 35-calendar-day label gap. Label overlap is checked per symbol. The 2026 holdout is consumed evidence and was not used for model selection.</p></section>
       </section>
 
       <section class="view" id="view-backtest" hidden>
@@ -100,6 +110,26 @@
             <button class="button primary" id="runBacktest" type="submit" disabled>Run verified backtest</button>
           </form>
           <div id="backtestResults" class="section-gap" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section class="view" id="view-about" hidden>
+        <div class="heading-row"><div><div class="eyebrow">About this page</div><h1>About &amp; limitations</h1><p class="subtitle">A historical NIFTY 50 research display, not a trading product.</p></div></div>
+        <section class="card">
+          <h2>What this is</h2>
+          <p>This site displays delayed public market observations and experimental statistical research. No model or backtest here has demonstrated a dependable, profitable trading edge.</p>
+          <h2 class="section-gap">Important limitations</h2>
+          <ul>
+            <li><strong>Survivorship bias:</strong> historical analysis uses the current symbol universe; point-in-time NIFTY membership is unavailable.</li>
+            <li><strong>No dividends or trading costs:</strong> results are not total-return or net-of-cost performance.</li>
+            <li><strong>Third-party data:</strong> prices come from the eod2_data repository, may be revised, and are not an official NSE feed.</li>
+            <li><strong>Data licence:</strong> the applicable licence and redistribution rights have not been verified.</li>
+            <li><strong>Forecast limits:</strong> no 5- or 20-session direction probabilities and no per-stock forecasts are published. The NIFTY volatility estimate is experimental.</li>
+            <li><strong>No advice:</strong> this is not investment research, a recommendation, or a request to buy or sell securities.</li>
+          </ul>
+          <p id="snapshotStamp" class="muted" aria-live="polite">Checking bundled data snapshot status…</p>
+          <p class="muted">Live refresh attempts to read raw.githubusercontent.com directly. A bundled, lagged CSV snapshot is used only if the live source cannot be reached.</p>
+          <p><a href="https://github.com/BennyThadikaran/eod2_data">Third-party data source</a></p>
         </section>
       </section>
 
@@ -136,7 +166,7 @@
         <!-- PAGES_EXCLUDE_END -->
       </section>
 
-      <footer class="footnote">Research and education only. Not an investment recommendation or personalized financial advice. Model metrics are historical and may not persist. <a href="https://github.com/BennyThadikaran/eod2_data">Market-data source</a>.</footer>
+      <footer class="footnote">Historical research only. No demonstrated trading edge. Not investment advice or a buy/sell recommendation.</footer>
     </main>
   </div>
 </div>

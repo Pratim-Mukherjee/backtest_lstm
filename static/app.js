@@ -1,12 +1,11 @@
 import { parseCSV, stockFeatures, withMarket, predict, rsPoints, logReturns } from "./core.js";
 
-const SHOW_STOCK_FORECASTS = true;
-
 const BASE = "https://raw.githubusercontent.com/BennyThadikaran/eod2_data/main/daily/";
+const SNAPSHOTS = "./market-data/";
 const INDEX = "nifty 50";
 const $ = id => document.getElementById(id);
 const pct = p => `${Math.round(p * 100)}%`;
-let model, run = 0, animationObserver;
+let model, publicationSettings, run = 0, animationObserver;
 
 export function setView(name, updateHash = true) {
   const views = [...document.querySelectorAll(".view")];
@@ -14,9 +13,11 @@ export function setView(name, updateHash = true) {
   for (const view of views) view.hidden = view.id !== `view-${name}`;
   document.querySelectorAll("[data-view]").forEach(button => {
     button.classList.toggle("active", button.dataset.view === name);
+    if (button.dataset.view === name) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
   });
   const heading = document.querySelector(`#view-${name} h1`);
-  $("pageTitle").textContent = heading?.textContent || "Market overview";
+  $("pageTitle").textContent = heading?.textContent || "NIFTY Market Study";
   if (updateHash && location.hash !== `#${name}`) location.hash = name;
   observeAnimations();
 }
@@ -45,27 +46,57 @@ function observeAnimations() {
   });
 }
 
-async function fetchRows(symbol) {
-  const url = `${BASE}${encodeURIComponent(symbol + ".csv")}?_=${Date.now()}`;
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Data source returned ${res.status} for ${symbol}.`);
-  const rows = parseCSV(await res.text()).slice(-1300);
-  if (rows.length < 300) throw new Error(`Only ${rows.length} valid observations for ${symbol}.`);
-  return rows;
+async function fetchNoStore(url, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { cache: "no-store", signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
-function forecastEvidence(model, target) {
-  const holdout = model?.calibration?.validation;
-  const walkForward = model?.results?.[target]?.["logistic|with_h"];
-  if (!holdout) return "Holdout evidence is unavailable.";
-  const auc = Number.isFinite(holdout.auc) ? holdout.auc.toFixed(3) : "n/a";
-  const brier = Number.isFinite(holdout.brier) ? holdout.brier.toFixed(3) : "n/a";
-  const days = Number.isInteger(holdout.n_trading_days) ? holdout.n_trading_days : "not recorded";
-  const walk = walkForward
-    ? ` Walk-forward logistic with H: AUC ${Number.isFinite(walkForward.auc) ? walkForward.auc.toFixed(3) : "n/a"}, Brier ${Number.isFinite(walkForward.brier) ? walkForward.brier.toFixed(3) : "n/a"}.`
-    : "";
-  return `Holdout AUC ${auc}, Brier ${brier}; ${holdout.n.toLocaleString()} pooled rows across ${days} distinct trading days.` +
-    walk;
+async function fetchRows(symbol) {
+  const filename = encodeURIComponent(`${symbol}.csv`);
+  const url = `${BASE}${filename}?_=${Date.now()}`;
+  let liveError;
+  try {
+    const response = await fetchNoStore(url);
+    if (!response.ok) throw new Error(`Live data source returned ${response.status}.`);
+    const rows = parseCSV(await response.text()).slice(-1300);
+    if (rows.length < 300) throw new Error(`Live source has only ${rows.length} valid observations.`);
+    return { rows, source: "raw.githubusercontent.com" };
+  } catch (error) {
+    liveError = error;
+  }
+  const snapshotUrl = `${SNAPSHOTS}${filename}?_=${Date.now()}`;
+  const response = await fetchNoStore(snapshotUrl).catch(error => {
+    throw new Error(`Live data failed (${liveError.message}); bundled snapshot request failed (${error.message}).`);
+  });
+  if (!response.ok) {
+    throw new Error(`Live data failed (${liveError.message}); bundled snapshot returned ${response.status}.`);
+  }
+  const rows = parseCSV(await response.text()).slice(-1300);
+  if (rows.length < 300) throw new Error(`Only ${rows.length} valid observations for ${symbol}.`);
+  return { rows, source: "bundled Pages snapshot", fallbackReason: liveError.message };
+}
+
+function cutoffDate() {
+  const days = publicationSettings.enabled ? publicationSettings.minimum_price_lag_days : 0;
+  const cutoff = new Date();
+  cutoff.setUTCHours(0, 0, 0, 0);
+  cutoff.setUTCDate(cutoff.getUTCDate() - days);
+  return cutoff.toISOString().slice(0, 10);
+}
+
+function laggedRows(rows) {
+  const cutoff = cutoffDate();
+  return rows.filter(row => row.date <= cutoff);
+}
+
+function walkForwardAuc(target) {
+  const auc = model?.results?.[target]?.["logistic|with_h"]?.auc;
+  return Number.isFinite(auc) ? auc.toFixed(3) : "unavailable";
 }
 
 function chart(svgId, readId, dates, values, fmt, band) {
@@ -99,7 +130,9 @@ function chart(svgId, readId, dates, values, fmt, band) {
   observeAnimations();
 }
 
-function show(name, rows, market, forecasts, uploaded = false) {
+function show(name, rows, market, source, uploaded = false, fallbackReason = "") {
+  rows = laggedRows(rows);
+  market = laggedRows(market);
   if (rows.length < 300) throw new Error(`Need at least 300 trading days; ${name} has ${rows.length}.`);
   const isIndex = name === INDEX;
   const f = withMarket(stockFeatures(rows), stockFeatures(market), isIndex), last = f.at(-1);
@@ -109,38 +142,31 @@ function show(name, rows, market, forecasts, uploaded = false) {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  const loadVerb = uploaded ? "loaded" : "fetched";
-  $("priceDate").textContent = `Observed ${last.date} · ${loadVerb} ${new Date().toLocaleTimeString()}`;
+  $("priceDate").textContent = `Observed ${last.date} · delayed at least ${publicationSettings.minimum_price_lag_days} days`;
   $("h").textContent = Number.isFinite(h) ? h.toFixed(2) : "–";
   $("hText").textContent = !Number.isFinite(h) ? "Insufficient valid observations."
     : h > 0.59 ? "Above 0.5: persistence-like scaling in this sample; this is not a directional signal."
     : h < 0.40 ? "Below 0.5: anti-persistence-like scaling in this sample; this is not a directional signal."
     : "Near the random-walk reference; this estimate alone provides little evidence of memory.";
-  const forecastsByTarget = [
-    { id: "up5", key: "up5", base: "up5Text", evidence: "up5Confidence", target: "up5" },
-    { id: "vol", key: "volup", base: "volText", evidence: "volConfidence", target: "volup" },
-    { id: "up", key: "up20", base: "upText", evidence: "upConfidence", target: "up20" },
-  ];
-  for (const item of forecastsByTarget) {
-    const m = model?.models?.[item.key];
-    const p = forecasts && model?.available ? predict(m, model.features, last) : NaN;
-    if (item.key === "up5") {
-      $(item.id).textContent = Number.isFinite(p) ? (p >= 0.5 ? "Higher" : "Not higher") : "—";
-      const auc = m?.calibration?.validation?.auc;
-      $(item.base).textContent = `No demonstrated skill · holdout AUC ${Number.isFinite(auc) ? auc.toFixed(3) : "0.479"}.`;
-      $(item.evidence).textContent = "Probability is intentionally not displayed. Review the holdout evidence before interpreting this direction.";
-      continue;
-    }
-    $(item.id).textContent = Number.isFinite(p) ? pct(p) : "—";
-    $(item.base).textContent = Number.isFinite(p) && item.key === "up20"
-      ? `Estimated chance of a higher close after 20 sessions · training base ${pct(m.base_rate)}.`
-      : Number.isFinite(p) && item.key === "volup"
-      ? `Chance next 10-session volatility exceeds trailing 60-session volatility · training base ${pct(m.base_rate)}.`
-      : !model?.available ? "Forecast unavailable until models are trained."
-      : !m ? "This forecast horizon has not been trained."
-      : "Not enough valid data for this forecast.";
-    $(item.evidence).textContent = forecastEvidence(m, item.target);
-  }
+  $("up5").textContent = "Not shown: no demonstrated skill";
+  $("up5Text").textContent = `2019–2025 walk-forward AUC (logistic + H): ${walkForwardAuc("up5")}.`;
+  $("up5Confidence").textContent =
+    "This pooled historical ranking result is not a stock-specific forecast or a trading signal.";
+  $("up").textContent = "Not shown: no demonstrated skill";
+  $("upText").textContent = `2019–2025 walk-forward AUC (logistic + H): ${walkForwardAuc("up20")}.`;
+  $("upConfidence").textContent =
+    "2026 was inspected, not used for selection. The holdout covers ~5 independent 20-session windows by horizon count; independence is not established.";
+  const volatilityModel = model?.models?.volup;
+  const volatilityProbability = isIndex && model?.available
+    ? predict(volatilityModel, model.features, last)
+    : NaN;
+  $("vol").textContent = Number.isFinite(volatilityProbability) ? pct(volatilityProbability) : "Not shown";
+  $("volText").textContent = isIndex
+    ? `Experimental NIFTY 50 estimate · 2019–2025 walk-forward AUC (logistic + H): ${walkForwardAuc("volup")}.`
+    : "No per-stock forecasts are shown; only delayed historical prices are available.";
+  $("volConfidence").textContent = isIndex
+    ? "Classification of whether forward 10-session volatility exceeds the prior 60-session level; not an expected return or trading instruction."
+    : "The volatility model is not applied to individual stocks.";
   const from = Math.max(256, f.length - 750), view = f.slice(from), dates = view.map(d => d.date);
   chart("price", "priceRead", dates, rows.slice(from).map(d => d.close), v => v.toLocaleString("en-IN", { maximumFractionDigits: 0 }));
   chart("hChart", "hRead", dates, view.map(d => d.h256), v => v.toFixed(2), [0.40, 0.59]);
@@ -150,17 +176,17 @@ function show(name, rows, market, forecasts, uploaded = false) {
   renderRsIllustration(logReturns(rows).slice(-128));
   $("results").hidden = false;
   const age = Math.floor((Date.now() - Date.parse(last.date)) / 86400000);
-  const modelDate = model?.latest_market_observation || "not trained";
   const trainedThrough = model?.trained_through || "not trained";
   const calibratedThrough = model?.calibrated_through || "not calibrated";
   $("status").textContent =
-    `${name.toUpperCase()} · source: ${uploaded ? "user-uploaded CSV" : "eod2_data"} · ` +
-    `latest observation: ${last.date} · ${loadVerb}: ${new Date().toLocaleString()} · ` +
+    `${name.toUpperCase()} · source: ${uploaded ? "user-supplied CSV" : source} · ` +
+    `latest displayed observation: ${last.date} · intentionally delayed at least ${publicationSettings.minimum_price_lag_days} days · ` +
     `model trained through: ${trainedThrough} · ` +
-    `calibrated through: ${calibratedThrough} · model source data through: ${modelDate}.` +
-    (!model?.available ? " Forecast model artifact is unavailable." : "") +
-    (age > 5 ? " WARNING: latest available observation is over five calendar days old." : "");
-  $("status").classList.toggle("warn", age > 5);
+    `calibrated through: ${calibratedThrough}.` +
+    (fallbackReason ? ` Live source unavailable; using the bundled snapshot (${fallbackReason}).` : "") +
+    (!model?.available ? " Volatility model artifact is unavailable." : "") +
+    (age > 120 ? " WARNING: the delayed observation is over 120 calendar days old; verify data freshness." : "");
+  $("status").classList.toggle("warn", age > 120 || Boolean(fallbackReason));
   $("status").classList.remove("error");
   observeAnimations();
 }
@@ -201,11 +227,13 @@ function renderRsIllustration(values) {
 
 async function load() {
   const name = $("symbol").value, mine = ++run;
-  $("status").textContent = "Fetching latest data…";
+  $("status").textContent = "Fetching public market data…";
   try {
     const market = await fetchRows(INDEX);
-    const rows = name === INDEX ? market : await fetchRows(name);
-    if (mine === run) show(name, rows, market, name === INDEX || SHOW_STOCK_FORECASTS);
+    const selected = name === INDEX ? market : await fetchRows(name);
+    if (mine === run) {
+      show(name, selected.rows, market.rows, selected.source, false, selected.fallbackReason || market.fallbackReason);
+    }
   } catch (e) {
     if (mine === run) {
       $("results").hidden = true;
@@ -222,7 +250,9 @@ async function loadFile() {
   try {
     const rows = parseCSV(await file.text()).slice(-1300);
     const market = await fetchRows(INDEX);
-    if (mine === run) show(file.name, rows, market, SHOW_STOCK_FORECASTS, true);
+    if (mine === run) {
+      show(file.name, rows, market.rows, "user-supplied CSV", true, market.fallbackReason);
+    }
   } catch (e) {
     if (mine === run) {
       $("results").hidden = true;
@@ -243,75 +273,133 @@ function bindNavigation() {
 
 function evidence() {
   if (!model?.results || !model?.significance) {
-    $("forecastEvidence").innerHTML =
-      "<tr><td>Holdout and walk-forward evidence are unavailable because the model artifact could not be loaded.</td></tr>";
+    $("targetEvidence").innerHTML =
+      '<section class="card"><p class="verdict">Evidence unavailable.</p><p class="muted">The Gate 0 model artifact could not be loaded.</p></section>';
     $("splitExplanation").textContent = "Model split dates are unavailable.";
-    $("evidence").innerHTML = "<tr><td>Walk-forward evidence is unavailable. Run scripts/train_all_models.py to regenerate it from current source data.</td></tr>";
+    $("selectionStatus").textContent = "Selection provenance is unavailable.";
     return;
   }
-  const names = { up5: "Higher in 5 days", up20: "Higher in 20 days", volup: "Rougher next 10 days" };
-  const models = { logistic: "Logistic regression", boosting: "Boosted trees", lstm: "LSTM" };
-  const years = model.results._metadata?.test_years || [];
-  if (years.length) {
-    $("walkforwardPeriod").textContent =
-      `Walk-forward test years ${years[0]}–${years.at(-1)}. Every test window is predicted from earlier dates, with a label-horizon gap. ` +
-      "AUC 0.50 is chance-level ranking; 1.00 is perfect. Intervals describe the estimated change from adding Hurst features, not forecast certainty.";
+  const targets = {
+    up5: { label: "5-session direction", verdict: "No demonstrated skill for directional use." },
+    up20: { label: "20-session direction", verdict: "Hurst uplift is not a reliable improvement." },
+    volup: { label: "10-session volatility", verdict: "Experimental classification; not a trading signal." },
+  };
+  const models = [
+    ["logistic", "Logistic regression"],
+    ["boosting", "Boosted trees"],
+    ["lstm", "LSTM"],
+  ];
+  const format = value => Number.isFinite(value) ? value.toFixed(3) : "n/a";
+  const cards = [];
+  for (const [target, targetInfo] of Object.entries(targets)) {
+    const summary = model.results[target];
+    if (!summary) continue;
+    const logistic = summary["logistic|with_h"];
+    const modelLines = models.map(([key, label]) => {
+      const noH = summary[`${key}|without_h`];
+      const withH = summary[`${key}|with_h`];
+      const uplift = model.significance[`${target}|${key}`];
+      if (!noH || !withH || !uplift) return "";
+      return `<li>${label}: AUC ${format(noH.auc)} without H, ${format(withH.auc)} with H; ` +
+        `H uplift ${format(uplift.auc_gain)}, 95% interval [${format(uplift.ci95?.[0])}, ${format(uplift.ci95?.[1])}]; ` +
+        `${uplift.years_better}/${uplift.years} years improved.</li>`;
+    }).join("");
+    const auc = logistic?.auc;
+    const brier = logistic?.brier;
+    cards.push(
+      `<article class="card evidence-card"><p class="verdict">${targetInfo.verdict}</p>` +
+      `<h2>${targetInfo.label}</h2>` +
+      `<dl class="evidence-metrics">` +
+      `<dt>Walk-forward AUC (logistic + H)</dt><dd>${format(auc)}</dd>` +
+      `<dt>Brier score (logistic + H)</dt><dd>${format(brier)}</dd>` +
+      `<dt>Pooled rows</dt><dd>${Number(summary.n).toLocaleString("en-IN")}</dd>` +
+      `<dt>Distinct trading days</dt><dd>${Number(summary.n_trading_days).toLocaleString("en-IN")}</dd>` +
+      `<dt>Walk-forward dates</dt><dd>${summary.date_start}–${summary.date_end}</dd>` +
+      `</dl><details class="section-gap"><summary>Compare models with and without Hurst</summary>` +
+      `<ul class="evidence-models">${modelLines}</ul></details></article>`
+    );
   }
-  const targetNames = { up5: "5-session direction", up20: "20-session direction", volup: "10-session volatility" };
-  let forecastRows = "<tr><th>Target</th><th>Training base</th><th>Holdout base</th><th>Holdout AUC</th><th>Holdout Brier</th><th>Holdout rows</th><th>Holdout days</th><th>Holdout dates</th><th>Walk-forward train base</th><th>Walk-forward observed</th><th>Walk-forward AUC</th><th>Walk-forward Brier</th><th>Walk-forward rows / days</th><th>Test dates</th></tr>";
-  for (const [target, label] of Object.entries(targetNames)) {
-    const fitted = model.models?.[target];
-    const holdout = fitted?.calibration?.validation;
-    const walk = model.results[target]?.["logistic|with_h"];
-    const walkSummary = model.results[target];
-    if (!fitted || !holdout || !walk || !walkSummary) continue;
-    const auc = value => Number.isFinite(value) ? value.toFixed(3) : "n/a";
-    forecastRows += `<tr><td>${label}${target === "up5" ? " · no demonstrated skill" : ""}</td>` +
-      `<td>${pct(fitted.base_rate)}</td><td>${pct(holdout.base_rate)}</td>` +
-      `<td>${auc(holdout.auc)}</td><td>${auc(holdout.brier)}</td>` +
-      `<td>${holdout.n.toLocaleString()}</td><td>${holdout.n_trading_days ?? "not recorded"}</td>` +
-      `<td>${fitted.calibration.validation_start}–${fitted.calibration.validation_end}</td>` +
-      `<td>${pct(walkSummary.base_rate)}</td><td>${pct(walkSummary.observed_rate)}</td>` +
-      `<td>${auc(walk.auc)}</td><td>${auc(walk.brier)}</td>` +
-      `<td>${walk.n.toLocaleString()} / ${walk.n_trading_days ?? "not recorded"}</td>` +
-      `<td>${walk.date_start ?? "n/a"}–${walk.date_end ?? "n/a"}</td></tr>`;
-  }
-  $("forecastEvidence").innerHTML = forecastRows;
+  $("targetEvidence").innerHTML = cards.length
+    ? cards.join("")
+    : '<section class="card"><p class="verdict">Evidence unavailable.</p><p class="muted">No Gate 0 target results were found.</p></section>';
+  const selectionStatus = model.selection_evidence?.["2026_status"];
+  $("selectionStatus").textContent =
+    `Evidence source: ${model.selection_evidence?.source || "unverified"}. ` +
+    (selectionStatus ? `2026 was ${selectionStatus}.` : "2026 selection status unavailable.");
   const modelDates = model.models?.up20?.calibration;
   $("splitExplanation").textContent = modelDates
     ? `Training through ${model.models.up20.training_end}; calibration observations ${modelDates.fit_start}–${modelDates.fit_end}; holdout ${modelDates.validation_start}–${modelDates.validation_end}. ` +
-      `The artifact includes data through ${model.latest_market_observation}. The training date is intentionally earlier than the latest data because later data are reserved for calibration and holdout.`
+      `The production forecast artifact includes data through ${model.latest_market_observation}; 2026 holdout results are consumed and are not selection evidence.`
     : "Split dates are unavailable because the forecast artifact is incomplete.";
-  let html = "<tr><th>Forecast</th><th>Model</th><th>AUC without H</th><th>AUC with H</th><th>H uplift 95% interval</th><th>Years H helped</th><th>Evidence</th></tr>";
-  for (const [t, label] of Object.entries(names)) for (const [m, mName] of Object.entries(models)) {
-    const without = model.results[t]?.[`${m}|without_h`], withH = model.results[t]?.[`${m}|with_h`];
-    if (!without || !withH) continue;
-    const a = without.auc, b = withH.auc;
-    const significance = model.significance[`${t}|${m}`];
-    const [lo, hi] = significance.ci95;
-    const verdict = lo > 0 ? "Helps" : hi < 0 ? "Hurts" : "No reliable difference";
-    html += `<tr><td>${label}</td><td>${mName}</td><td>${a.toFixed(3)}</td><td>${b.toFixed(3)}</td>` +
-      `<td>[${lo.toFixed(3)}, ${hi.toFixed(3)}]</td>` +
-      `<td>${significance.years_better}/${significance.years}</td><td>${verdict}</td></tr>`;
+}
+
+async function loadPublicationSettings() {
+  const response = await fetch("./publication-config.json", { cache: "no-store" });
+  if (!response.ok) throw new Error(`Publication settings returned ${response.status}.`);
+  const config = await response.json();
+  const safeguards = config.public_release_safeguards;
+  if (!safeguards || typeof safeguards.enabled !== "boolean" ||
+      safeguards.show_per_stock_forecasts !== false) {
+    throw new Error("Publication safeguards are missing or permit per-stock forecasts.");
   }
-  $("evidence").innerHTML = html;
+  if (safeguards.enabled &&
+      (!Number.isInteger(safeguards.minimum_price_lag_days) ||
+       safeguards.minimum_price_lag_days < 93)) {
+    throw new Error("Public price delay must be at least 93 days.");
+  }
+  return {
+    enabled: safeguards.enabled,
+    minimum_price_lag_days: safeguards.enabled ? safeguards.minimum_price_lag_days : 0,
+  };
+}
+
+async function loadSnapshotMetadata() {
+  try {
+    const response = await fetch(`${SNAPSHOTS}metadata.json?_=${Date.now()}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Snapshot metadata returned ${response.status}.`);
+    const metadata = await response.json();
+    $("snapshotStamp").textContent =
+      `Bundled CSV snapshot last updated ${metadata.built_at_utc}; latest included observation: ` +
+      `${metadata.latest_included_observation}; minimum lag: ${metadata.minimum_price_lag_days} days.`;
+  } catch (error) {
+    $("snapshotStamp").textContent =
+      `Bundled CSV snapshot metadata unavailable (${error.message}); live-source refresh is still attempted.`;
+  }
 }
 
 (async () => {
   bindNavigation();
   observeAnimations();
   try {
+    publicationSettings = await loadPublicationSettings();
+  } catch (error) {
+    model = { available: false };
+    $("status").textContent = `Publication safeguards unavailable: ${error.message}`;
+    $("status").classList.add("error");
+    evidence();
+    await loadSnapshotMetadata();
+    return;
+  }
+  try {
     const response = await fetch("./model.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`Model artifact returned ${response.status}`);
     model = await response.json();
   } catch (e) {
     model = { available: false };
-    $("status").textContent = `Forecast artifact unavailable: ${e.message}`;
+    $("status").textContent = `Model artifact unavailable: ${e.message}`;
   }
   const stocks = Array.isArray(model.stocks) ? model.stocks : [];
-  $("symbol").innerHTML = [INDEX, ...stocks].map(s => `<option value="${s.replace("&", "&amp;")}">${s.toUpperCase().replace("&", "&amp;")}</option>`).join("");
+  $("symbol").replaceChildren();
+  for (const symbol of [INDEX, ...stocks]) {
+    const option = document.createElement("option");
+    option.value = symbol;
+    option.textContent = symbol.toUpperCase();
+    $("symbol").append(option);
+  }
   $("symbol").onchange = () => { $("file").value = ""; load(); };
   $("refresh").onclick = () => { $("file").value = ""; load(); };
   $("file").onchange = loadFile;
-  evidence(); load();
+  evidence();
+  await loadSnapshotMetadata();
+  load();
 })();
