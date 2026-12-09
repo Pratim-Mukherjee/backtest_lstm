@@ -1,0 +1,7 @@
+{
+  "public_release_safeguards": {
+    "enabled": true,
+    "minimum_price_lag_days": 93,
+    "show_per_stock_forecasts": false
+  }
+}

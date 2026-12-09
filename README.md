@@ -1,25 +1,24 @@
-# FractalEdge
+# NIFTY Market Study
 
-FractalEdge is a research dashboard for NIFTY 50 and its constituent stocks. It refreshes daily NSE observations on each dashboard request, calculates rolling rescaled-range (R/S) Hurst features, and displays experimental forecast probabilities beside chronological validation evidence.
+NIFTY Market Study is a historical research display for index observations and experimental model diagnostics. It does not claim a proven trading edge.
 
 **Research and education only.** Forecasts are not investment recommendations, trading instructions, or promises of profit. The application cannot assess a user's circumstances or risk tolerance.
 
 ## What the dashboard shows
 
-- Latest available daily OHLCV observation and its date for the selected index or stock.
-- A 256-observation rolling Hurst estimate and historical price/Hurst charts.
-- 5-session and 20-session direction estimates, plus the probability of higher realized volatility over the next 10 sessions.
-- The 5-session model is labelled **No demonstrated skill** (holdout AUC 0.479); its probability is not displayed.
-- Holdout base rate, AUC, Brier score, pooled sample count, distinct trading days, and dates beside walk-forward results.
-- Walk-forward comparisons of logistic regression, boosted trees, and LSTM, with and without Hurst features, plus block-bootstrap intervals for the Hurst-feature performance difference.
+- Delayed daily OHLCV observations and historical price/Hurst charts.
+- No 5-session or 20-session direction probability. Both are marked **Not shown: no demonstrated skill**, with Gate 0 walk-forward AUC rather than holdout AUC.
+- An experimental 10-session volatility estimate for NIFTY 50 only. No per-stock forecasts are shown.
+- Gate 0 walk-forward AUC, Brier score, pooled rows, distinct trading days, dates, and paired Hurst-feature intervals in one card per target.
+- The 2026 period is labelled **inspected, not used for selection**; the 20-session holdout spans only about five horizon-sized windows.
 
-Model probabilities are not estimates of investment returns or trading confidence. AUC measures ranking, not return. Forecast evaluation excludes transaction costs and does not establish a profitable strategy.
+Displayed probabilities are not estimates of returns or trading confidence. AUC measures ranking, not returns. No cost-adjusted portfolio result or profitable strategy has been demonstrated.
 
 ## Data source and freshness
 
-The dashboard fetches the selected daily CSV directly from the public [`eod2_data` repository](https://github.com/BennyThadikaran/eod2_data) on each refresh, bypassing browser cache. Prices are described by that provider as split/bonus adjusted, not dividend adjusted. It is a third-party historical feed, not an official NSE service or guaranteed real-time quote.
+The dashboard attempts to fetch the selected CSV directly from the public [`eod2_data` repository](https://github.com/BennyThadikaran/eod2_data) on each refresh, bypassing browser cache. The default public-release safeguards display only observations at least 93 days old, including user-uploaded CSVs. A Pages build also bundles lagged CSV snapshots for fallback and shows their build timestamp. Prices are third-party data, not official NSE quotes; dividends are not included.
 
-The page displays the latest observation date and warns when it is more than five calendar days old. If the provider is unavailable, the page displays the error instead of inventing or silently substituting prices. Actual exchange holidays, provider publication delays, revisions, and licensing terms remain relevant.
+If both the live source and bundled snapshot are unavailable, the page displays an error. The source's data licence and redistribution rights are **UNVERIFIED**; see [`docs/data_license_status.md`](./docs/data_license_status.md). The lag and forecast restrictions are publication safeguards, not legal advice; see [`docs/legal_review.md`](./docs/legal_review.md).
 
 ## Install and run locally (Windows)
 
@@ -103,14 +102,14 @@ The Python/browser feature-parity test requires Node.js. Install Node.js 20 or n
 
 ## GitHub Pages deployment
 
-The Pages build is static and works below the repository path `/backtest_lstm/`. It fetches the latest available daily CSV from the named public data source on each page load; it does not provide intraday quotes. The page labels provider dates and warns when data are stale.
+The Pages build is static and works below the repository path `/backtest_lstm/`. The browser attempts a fresh request to the named public data source on each refresh; a bundled, lagged CSV snapshot is the fallback. No server or intraday quote service is required.
 
 Push to `master` to run the test suite, build `pages-build/` without local sign-in/profile or API code, and publish only that generated folder. Enable **Settings → Pages → Build and deployment → GitHub Actions** once in the repository. No FastAPI URL or account service is required.
 
-To build the bundle locally:
+To build the bundle locally, including the lagged CSV snapshots and their last-updated metadata:
 
 ```bash
-python scripts/build_pages.py
+python scripts/build_pages.py --snapshot-data
 ```
 
 Serve `pages-build/` with any static file server. To exercise repository-subpath URLs, mount it at `/backtest_lstm/`; all site assets use relative paths.
@@ -122,6 +121,7 @@ Serve `pages-build/` with any static file server. To exercise repository-subpath
 - Every feature uses data available by its observation date. Training, calibration, and holdout windows are chronological with a gap to avoid overlapping forward labels.
 - Hurst ablation comparisons report whether H features add measurable performance; no positive result is assumed.
 - Historical members of today's NIFTY 50 are used in the pooled experiments, which creates survivorship bias.
+- The source CSV licence and rights to redistribute build-time snapshots are unverified.
 - The portfolio-backtest form is deliberately disabled: a complete, verified effective-dated membership history, matching constituent prices, and validated cost schedules are not available in this repository. The legacy `strategy.py` assumptions are illustrative, not verified evidence.
 - Daily moves above 25% are masked in return features as a basic corporate-action safeguard. This can also mask genuine extreme moves.
 - Forecast model holdout metrics are not a live guarantee, and they are not a cost-adjusted backtest. The dashboard does not tell users to buy or sell.
@@ -136,12 +136,10 @@ No empirical portfolio result is available: the repository lacks point-in-time c
 ## Architecture
 
 ```text
-eod2_data daily CSVs ── fresh browser fetch ──> Pages bundle (pages-build/)
+eod2_data daily CSVs ── fresh browser fetch ──> delayed display
          │
-         └── training script ──> research models / walk-forward evidence
-                               └── static/model.json ──> calibrated probabilities
-                                    │
-                                    └── Pages build ──> model.json
+        ├── Pages build ──> lagged CSV snapshots + timestamp ──> pages-build/
+        └── Gate 0 evidence ──> static/model.json research tables
 ```
 
 The local FastAPI app serves `static/`, including its local-only account interface. GitHub Pages publishes only `pages-build/`; that bundle has no account UI, auth requests, or server dependency.
